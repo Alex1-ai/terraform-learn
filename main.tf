@@ -13,6 +13,9 @@ variable  my_ip{}
 variable instance_type {}
 
 variable public_key_location {}
+
+variable private_key_location {}
+
 resource "aws_vpc" "myapp-vpc" {
   # cidr_block = "10.0.0.0/16"
   cidr_block = var.vpc_cidr_block
@@ -192,7 +195,53 @@ resource "aws_instance" "myapp-server" {
   #             EOF
 
 
-  user_data = file("entry-script.sh")
+  # user_data = file("entry-script.sh")
+
+  connection {
+    type        = "ssh"
+    host        = self.public_ip
+    user        = "ec2-user"
+    private_key = file(var.private_key_location)
+  }
+
+  # Use for copying file to remote server
+  provisioner "file" {
+    source      = "entry-script.sh"
+    destination = "/home/ec2-user/entry-script.sh"
+  }
+
+
+  #   provisioner "file" {
+  #   source      = "entry-script.sh"
+  #   destination = "/home/ec2-user/entry-script.sh"
+  #   connection {
+  #       type        = "ssh"
+  #       host        = someotherserver.public_ip
+  #       user        = "ec2-user"
+  #       private_key = file(var.private_key_location)
+  #   }
+
+  # }
+
+  provisioner "remote-exec" {
+    script = file("entry-script.sh")
+    # inline = [
+    #   "export ENV=dev",
+    #   "mkdir newdir",
+    #   "sudo yum update -y && sudo yum install -y docker",
+    #   "sudo systemctl start docker",
+    #   "sudo usermod -aG docker ec2-user",
+    #   "sudo docker run -d -p 8080:80 nginx",
+    #   "echo 'Hello World from ${var.env_prefix} environment' | sudo tee /usr/share/nginx/html/index.html"
+    # ]
+
+
+
+  }
+
+  provisioner "local-exec" {
+    command = "echo ${self.public_ip} > server_ip.txt"
+  }
 
   tags = {
     Name = "${var.env_prefix}-server"
