@@ -9,3 +9,7 @@
 *.tfvars
 
 .env
+
+
+# ignore crash.log files
+crash.log
