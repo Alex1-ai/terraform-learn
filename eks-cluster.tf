@@ -12,6 +12,9 @@ provider "kubernetes" {
     args        = ["eks", "get-token", "--cluster-name", module.eks.cluster_name]
   }
 }
+
+
+
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "21.15.1"
@@ -65,4 +68,39 @@ module "eks" {
       desired_size   = 1
     }
   }
+}
+
+
+resource "local_file" "kubeconfig" {
+  filename = "${path.module}/kube-config-myapp-eks-cluster"
+
+  content = <<EOT
+apiVersion: v1
+kind: Config
+clusters:
+- name: ${module.eks.cluster_name}
+  cluster:
+    server: ${module.eks.cluster_endpoint}
+    certificate-authority-data: ${module.eks.cluster_certificate_authority_data}
+
+contexts:
+- name: ${module.eks.cluster_name}
+  context:
+    cluster: ${module.eks.cluster_name}
+    user: ${module.eks.cluster_name}
+
+current-context: ${module.eks.cluster_name}
+
+users:
+- name: ${module.eks.cluster_name}
+  user:
+    exec:
+      apiVersion: client.authentication.k8s.io/v1beta1
+      command: aws
+      args:
+        - eks
+        - get-token
+        - --cluster-name
+        - ${module.eks.cluster_name}
+EOT
 }

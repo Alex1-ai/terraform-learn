@@ -9,3 +9,4 @@
 *.tfvars
 
 .env
+kube-config-myapp-eks-cluster
