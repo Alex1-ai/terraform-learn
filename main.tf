@@ -4,7 +4,7 @@ provider "aws" {
 
 variable "subnet_cidr_block" {}
 
-
+variable ssh_key_private {}
 variable "vpc_cidr_block" {}
 variable "avail_zone" {}
 
@@ -16,6 +16,7 @@ variable public_key_location {}
 resource "aws_vpc" "myapp-vpc" {
   # cidr_block = "10.0.0.0/16"
   cidr_block = var.vpc_cidr_block
+  enable_dns_hostnames = true
   tags = {
     Name = "${var.env_prefix}-vpc"
   }
@@ -145,11 +146,25 @@ resource "aws_default_security_group" "default-sg" {
 # }
 
 
+#data "aws_ami" "latest_amazon_linux" {
+#  most_recent = true
+#  filter {
+#    name   = "name"
+#    values = ["amzn2-ami-hvm-*-x86_64-gp2"]
+#  }
+#  filter {
+#    name   = "virtualization-type"
+#    values = ["hvm"]
+#  }
+#  owners = ["amazon"]
+#}
+
+
 data "aws_ami" "latest_amazon_linux" {
   most_recent = true
   filter {
     name   = "name"
-    values = ["amzn2-ami-hvm-*-x86_64-gp2"]
+    values = ["al2023-ami-*-x86_64"]
   }
   filter {
     name   = "virtualization-type"
@@ -192,9 +207,152 @@ resource "aws_instance" "myapp-server" {
   #             EOF
 
 
-  user_data = file("entry-script.sh")
+  # user_data = file("entry-script.sh")
 
   tags = {
     Name = "${var.env_prefix}-server"
   }
+
+
+ # provisioner "local-exec" {
+ #   working_dir = "/home/alexa/Ansible-Learning/"
+ #   command = "ansible-playbook --inventory ${self.public_ip}, --private-key ${var.ssh_key_private} --user ec2-user deploy-docker-new-user.yaml"
+
+ # }
+
+
+
+
 }
+
+
+# resource "aws_instance" "myapp-server-two" {
+#   ami           = data.aws_ami.latest_amazon_linux.id
+#   instance_type = var.instance_type
+#   subnet_id     = aws_subnet.myapp-subnet-1.id
+#   vpc_security_group_ids = [aws_default_security_group.default-sg.id]
+#   availability_zone = var.avail_zone
+
+#   associate_public_ip_address = true
+#   key_name = aws_key_pair.ssh-key.key_name
+
+#   # user_data = <<-EOF
+#   #             #!/bin/bash
+#   #             sudo yum update -y && sudo yum install -y docker
+#   #             sudo systemctl start docker
+#   #             sudo usermod -aG docker ec2-user
+#   #             sudo docker run -d -p 8080:80 nginx
+#   #             echo "Hello World from ${var.env_prefix} environment" | sudo tee /usr/share/nginx/html/index.html
+#   #             EOF
+
+
+#   # user_data = file("entry-script.sh")
+
+#   tags = {
+#     Name = "${var.env_prefix}-server"
+#   }
+
+
+#  # provisioner "local-exec" {
+#  #   working_dir = "/home/alexa/Ansible-Learning/"
+#  #   command = "ansible-playbook --inventory ${self.public_ip}, --private-key ${var.ssh_key_private} --user ec2-user deploy-docker-new-user.yaml"
+
+#  # }
+
+
+
+
+# }
+
+
+# resource "aws_instance" "myapp-server-three" {
+#   ami           = data.aws_ami.latest_amazon_linux.id
+#   instance_type = var.instance_type
+#   subnet_id     = aws_subnet.myapp-subnet-1.id
+#   vpc_security_group_ids = [aws_default_security_group.default-sg.id]
+#   availability_zone = var.avail_zone
+
+#   associate_public_ip_address = true
+#   key_name = aws_key_pair.ssh-key.key_name
+
+#   # user_data = <<-EOF
+#   #             #!/bin/bash
+#   #             sudo yum update -y && sudo yum install -y docker
+#   #             sudo systemctl start docker
+#   #             sudo usermod -aG docker ec2-user
+#   #             sudo docker run -d -p 8080:80 nginx
+#   #             echo "Hello World from ${var.env_prefix} environment" | sudo tee /usr/share/nginx/html/index.html
+#   #             EOF
+
+
+#   # user_data = file("entry-script.sh")
+
+#   tags = {
+#     Name = "prod-server"
+#   }
+
+
+#  # provisioner "local-exec" {
+#  #   working_dir = "/home/alexa/Ansible-Learning/"
+#  #   command = "ansible-playbook --inventory ${self.public_ip}, --private-key ${var.ssh_key_private} --user ec2-user deploy-docker-new-user.yaml"
+
+#  # }
+
+
+
+
+# }
+
+
+# resource "aws_instance" "myapp-server-four" {
+#   ami           = data.aws_ami.latest_amazon_linux.id
+#   instance_type = var.instance_type
+#   subnet_id     = aws_subnet.myapp-subnet-1.id
+#   vpc_security_group_ids = [aws_default_security_group.default-sg.id]
+#   availability_zone = var.avail_zone
+
+#   associate_public_ip_address = true
+#   key_name = aws_key_pair.ssh-key.key_name
+
+#   # user_data = <<-EOF
+#   #             #!/bin/bash
+#   #             sudo yum update -y && sudo yum install -y docker
+#   #             sudo systemctl start docker
+#   #             sudo usermod -aG docker ec2-user
+#   #             sudo docker run -d -p 8080:80 nginx
+#   #             echo "Hello World from ${var.env_prefix} environment" | sudo tee /usr/share/nginx/html/index.html
+#   #             EOF
+
+
+#   # user_data = file("entry-script.sh")
+
+#   tags = {
+#     Name = "prod-server"
+#   }
+
+
+#  # provisioner "local-exec" {
+#  #   working_dir = "/home/alexa/Ansible-Learning/"
+#  #   command = "ansible-playbook --inventory ${self.public_ip}, --private-key ${var.ssh_key_private} --user ec2-user deploy-docker-new-user.yaml"
+
+#  # }
+
+
+
+
+# }
+
+# #resource "null_resource" "configure_server" {
+
+# #  triggers = {
+# #    trigger = aws_instance.myapp-server.public_ip
+# #  }
+
+
+# #  provisioner "local-exec" {
+# #    working_dir = "/home/alexa/Ansible-Learning/"
+# #    command = "ansible-playbook --inventory ${aws_instance.myapp-server.public_ip}, --private-key ${var.ssh_key_private} --user ec2-user deploy-docker-new-user.yaml"
+
+# #  }
+
+# #}
